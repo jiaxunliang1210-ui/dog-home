@@ -284,7 +284,8 @@ function itemState(it){
   const level=daysLeft<=lead?"red":daysLeft<=lead+7?"amber":"green";
   return {daysLeft,remain,level,runout:addDays(it.stockDate||today(),stock*dpu),lead,pct:Math.max(0,Math.min(1,daysLeft/Math.max(dpu,lead+14)))};
 }
-const unitPrice=p=>(+p.price/(+p.qty||1))*(p.currency==="SGD"?(+S.settings.rate||3.3):1);
+const rateOf=c=>c==="SGD"?(+S.settings.rate||3.3):c==="CNY"?(+S.settings.rateCny||0.62):1;
+const unitPrice=p=>(+p.price/(+p.qty||1))*rateOf(p.currency);
 function priceStats(itemId){
   const ps=D().purchases.filter(p=>p.itemId===itemId).sort((a,b)=>a.date<b.date?-1:1);
   if(!ps.length)return null;
@@ -482,7 +483,7 @@ function vDogs(){
   h+='<h2>家人</h2><div class="card">'+(MEMBERS.length?'<div class="list" style="gap:8px">'+MEMBERS.map(m=>'<div class="row between"><div style="min-width:0"><div class="title">'+esc(m.name||"（还没设名字）")+(me&&m.email.toLowerCase()===String(me.email).toLowerCase()?' <span class="pill p-green">我</span>':"")+'</div><div class="meta">'+esc(m.email)+(m.user_id?"":" · 还没注册")+'</div></div>'+(me&&m.email.toLowerCase()===String(me.email).toLowerCase()?'<button class="btn small ghost" data-act="myName">改名字</button>':'<button class="btn small ghost" data-act="rmMember" data-id="'+esc(m.email)+'">移除</button>')+'</div>').join("")+'</div>':"")+'<div class="field" style="margin:14px 0 0"><label for="mEmail">加家人：输入他们的邮箱</label><div class="row"><input id="mEmail" type="email" placeholder="mama@gmail.com" style="flex:2;min-width:160px"><input id="mName" placeholder="称呼，例如 妈妈" style="flex:1;min-width:100px"><button class="btn small" data-act="addMember">加入</button></div><span class="hint">加了之后把网址发给他们，用这个邮箱注册就能一起用。</span></div><div class="row" style="margin-top:12px"><span class="meta" style="flex:1;min-width:0;word-break:break-all">网址：'+esc(location.href.split("#")[0])+'</span><button class="btn small ghost" data-act="copy" data-id="'+esc(location.href.split("#")[0])+'">复制网址</button><button class="btn small ghost" data-act="logout">登出</button></div></div>';
   h+='<h2>看得更清楚</h2><div class="card"><div class="row between"><div><div class="title">长辈模式</div><div class="meta">首页只留大按钮：今天的事、要做的事、拍照、打电话</div></div><button class="btn small'+(ELDER?"":" ghost")+'" data-act="elderToggle">'+(ELDER?"已开启":"开启")+'</button></div><div class="row between" style="margin-top:12px"><div><div class="title">字体大小</div><div class="meta">只影响这台手机</div></div><div class="row" style="gap:6px">'+[[1,"标准"],[1.15,"大"],[1.3,"特大"]].map(z=>'<button class="btn small'+(ZOOM===z[0]?"":" ghost")+'" data-act="zoom" data-id="'+z[0]+'">'+z[1]+'</button>').join("")+'</div></div></div>';
   h+='<h2>每天要做的事</h2><div class="card"><div class="field" style="margin:0"><label for="tasksIn">用顿号或逗号分开</label><div class="row"><input id="tasksIn" value="'+esc(TASKS().join("、"))+'" style="flex:1"><button class="btn small" data-act="saveTasks">保存</button></div></div></div>';
-  h+='<h2>设置</h2><div class="card"><div class="field" style="margin:0"><label for="rate">新币兑马币汇率（SGD 购买会换算成 RM 比价）</label><div class="row"><input id="rate" type="number" step="0.01" min="0" value="'+esc(S.settings.rate||3.3)+'" style="max-width:140px"><button class="btn small" data-act="saveRate">保存</button></div></div></div>';
+  h+='<h2>设置</h2><div class="card"><div class="field" style="margin:0"><label>汇率（别的货币都换算成 RM 来比价）</label><div class="row"><span style="min-width:76px">1 SGD =</span><input id="rate" type="number" step="0.01" min="0" value="'+esc(S.settings.rate||3.3)+'" style="max-width:110px"><span>RM</span></div><div class="row" style="margin-top:8px"><span style="min-width:76px">1 人民币 =</span><input id="rateCny" type="number" step="0.001" min="0" value="'+esc(S.settings.rateCny||0.62)+'" style="max-width:110px"><span>RM</span><button class="btn small" data-act="saveRate">保存</button></div><span class="hint">拼多多用信用卡付会多一点手续费，人民币汇率可以填高一点点</span></div></div>';
   return h;
 }
 
@@ -550,9 +551,9 @@ function formBuy(p,itemId,pre){
   const f=sheet(p.id?"修改购买记录":pre?"再买一次（照上次填好了）":"记录购买",
     sel("itemId","买了什么",S.items.map(i=>[i.id,i.name]),iid)+
     '<div class="two">'+inp("date","日期",p.date||today(),"date","required")+inp("shop","店铺",p.shop||((it0&&it0.links&&it0.links[0])?it0.links[0].shop:""),"text",'list="shops" maxlength=40')+'</div>'+
-    '<datalist id="shops">'+[...new Set(S.purchases.map(x=>x.shop).concat(["Shopee","Lazada","Ohmy Pet","Pet Lovers Centre","兽医诊所"]).filter(Boolean))].map(s=>'<option value="'+esc(s)+'">').join("")+'</datalist>'+
+    '<datalist id="shops">'+[...new Set(S.purchases.map(x=>x.shop).concat(["Shopee","Lazada","拼多多","淘宝","Ohmy Pet","Pet Lovers Centre","兽医诊所"]).filter(Boolean))].map(s=>'<option value="'+esc(s)+'">').join("")+'</datalist>'+
     '<div class="two">'+inp("qty","数量（单位）",p.qty||1,"number",'min="0.1" step="0.1" required')+inp("price","总价",p.price,"number",'min="0" step="0.01" required')+'</div><div class="hint" id="priceHint" style="margin:-6px 0 10px;font-size:13px"></div>'+
-    sel("currency","货币",[["RM","RM 马币"],["SGD","SGD 新币"]],p.currency||"RM")+
+    sel("currency","货币",[["RM","RM 马币"],["SGD","SGD 新币"],["CNY","人民币 ¥（拼多多 / 淘宝）"]],p.currency||"RM")+
     inp("url","商品链接（可选）",p.url,"url","placeholder='https://'","新链接会自动加进这个用品的购买链接")+
     (p.id?"":'<label class="row" style="gap:8px;margin-bottom:12px;font-size:14px"><input type="checkbox" name="restock" checked style="width:auto"> 加进库存（重新计算用完日期）</label>'),
   async fd=>{
@@ -716,7 +717,7 @@ function reviewScan(r){
   const opts=n=>[["__new","新用品："+String(n||"未命名").slice(0,30)],["__skip","不记录这样"]].concat(S.items.map(i=>[i.id,i.name]));
   const date=/^\d{4}-\d{2}-\d{2}$/.test(r.date||"")?r.date:today();
   const f=sheet("确认收据内容",
-    '<div class="two">'+inp("shop","店铺",r.shop||"","text","maxlength=40")+inp("date","日期",date,"date")+'</div>'+sel("currency","货币",[["RM","RM 马币"],["SGD","SGD 新币"]],r.currency==="SGD"?"SGD":"RM")+
+    '<div class="two">'+inp("shop","店铺",r.shop||"","text","maxlength=40")+inp("date","日期",date,"date")+'</div>'+sel("currency","货币",[["RM","RM 马币"],["SGD","SGD 新币"],["CNY","人民币 ¥（拼多多 / 淘宝）"]],r.currency==="SGD"?"SGD":"RM")+
     lines.map((l,i)=>{const match=l.itemId&&S.items.some(x=>x.id===l.itemId)?l.itemId:"__new";return '<div class="card" style="box-shadow:none;margin-bottom:10px;padding:12px"><div class="meta" style="margin-bottom:6px">收据上写：'+esc(l.name||"")+'</div>'+sel("l"+i+"_item","对应用品",opts(l.name),match)+'<input type="hidden" name="l'+i+'_name" value="'+esc(l.name||"")+'"><div class="two">'+inp("l"+i+"_qty","数量",l.qty||1,"number",'min="0" step="0.1"')+inp("l"+i+"_price","总价",l.total||"","number",'min="0" step="0.01"')+'</div></div>';}).join("")+
     '<label class="row" style="gap:8px;margin-bottom:12px;font-size:14px"><input type="checkbox" name="restock" checked style="width:auto"> 加进库存（重新计算用完日期）</label>',
   async fd=>{
@@ -774,7 +775,7 @@ document.addEventListener("click",e=>{
   else if(act==="zoom"){ZOOM=+id;try{localStorage.setItem("dh_zoom",ZOOM);}catch(x){}applyPrefs();render();}
   else if(act==="saveTasks"){if(needReal())return;const ts=$("#tasksIn").value.split(/[、,，\s]+/).map(x=>x.trim()).filter(Boolean).slice(0,12);if(!ts.length)return toast("至少留一项");db.collection("settings").doc("main").set(Object.assign({},S.settings,{tasks:ts})).then(()=>toast("已保存"),()=>toast("保存失败"));}
   else if(act==="view"){const m=D().moments.find(x=>x.id===id);if(m)viewMoment(m);}
-  else if(act==="saveRate"){if(needReal())return;const r=+$("#rate").value;if(!(r>0))return toast("汇率要大于 0");db.collection("settings").doc("main").set(Object.assign({},S.settings,{rate:r})).then(()=>toast("汇率已保存"),()=>toast("保存失败"));}
+  else if(act==="saveRate"){if(needReal())return;const r=+$("#rate").value,rc=+$("#rateCny").value;if(!(r>0)||!(rc>0))return toast("汇率要大于 0");db.collection("settings").doc("main").set(Object.assign({},S.settings,{rate:r,rateCny:rc})).then(()=>toast("汇率已保存"),()=>toast("保存失败"));}
 });
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeSheet();});
 $("#zoomBtn").addEventListener("click",()=>{ZOOM=ZOOM>=1.3?1:ZOOM>=1.15?1.3:1.15;try{localStorage.setItem("dh_zoom",ZOOM);}catch(x){}applyPrefs();render();toast(ZOOM===1?"标准字体":ZOOM<1.3?"大字体":"特大字体");});
