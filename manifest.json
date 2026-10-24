@@ -1,0 +1,9 @@
+{
+  "name": "狗狗管家",
+  "short_name": "狗狗管家",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#FFF5F7",
+  "theme_color": "#FF6F9C",
+  "icons": [{"src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}]
+}
