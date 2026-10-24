@@ -285,7 +285,7 @@ function itemState(it){
   return {daysLeft,remain,level,runout:addDays(it.stockDate||today(),stock*dpu),lead,pct:Math.max(0,Math.min(1,daysLeft/Math.max(dpu,lead+14)))};
 }
 const rateOf=c=>c==="SGD"?(+S.settings.rate||3.3):c==="CNY"?(+S.settings.rateCny||0.62):1;
-const unitPrice=p=>(+p.price/(+p.qty||1))*rateOf(p.currency);
+const unitPrice=p=>((p.currency&&p.currency!=="RM"&&p.priceRm!=null&&p.priceRm!==""&&+p.priceRm>=0)?+p.priceRm:(+p.price)*rateOf(p.currency))/(+p.qty||1);
 function priceStats(itemId){
   const ps=D().purchases.filter(p=>p.itemId===itemId).sort((a,b)=>a.date<b.date?-1:1);
   if(!ps.length)return null;
@@ -430,7 +430,7 @@ function vItems(){
         h+=spark(ps.ups);
         const shopRows=Object.entries(ps.shops).sort((a,b)=>a[1].u-b[1].u);
         h+='<details><summary>各店比价 · 购买记录</summary><div class="tablewrap"><table class="hist"><thead><tr><th>店铺</th><th class="r">最近单价</th><th>日期</th></tr></thead><tbody>'+shopRows.map((r,i)=>'<tr><td>'+(r[1].url?'<a href="'+esc(r[1].url)+'" target="_blank" rel="noopener">'+esc(r[0])+'</a>':esc(r[0]))+(i===0&&shopRows.length>1?' <span class="pill p-green">最便宜</span>':"")+'</td><td class="r num">RM'+money(r[1].u)+'</td><td class="num">'+esc(r[1].date)+'</td></tr>').join("")+'</tbody></table>'
-          +'<table class="hist"><thead><tr><th>日期</th><th>店铺</th><th class="r">数量</th><th class="r">总价</th><th class="r">单价(RM)</th><th></th></tr></thead><tbody>'+ps.ps.slice().reverse().map(p=>'<tr><td class="num">'+esc(p.date)+'</td><td>'+esc(p.shop||"")+'</td><td class="r num">'+esc(p.qty)+'</td><td class="r num">'+esc(p.currency||"RM")+money(+p.price)+'</td><td class="r num">'+money(unitPrice(p))+who(p.by)+'</td><td><button class="btn small ghost" data-act="editBuy" data-id="'+esc(p.id)+'">改</button></td></tr>').join("")+'</tbody></table></div></details>';
+          +'<table class="hist"><thead><tr><th>日期</th><th>店铺</th><th class="r">数量</th><th class="r">总价</th><th class="r">单价(RM)</th><th></th></tr></thead><tbody>'+ps.ps.slice().reverse().map(p=>'<tr><td class="num">'+esc(p.date)+'</td><td>'+esc(p.shop||"")+'</td><td class="r num">'+esc(p.qty)+'</td><td class="r num">'+(p.currency&&p.currency!=="RM"?esc(SYM[p.currency]||p.currency)+money(+p.price)+'<div class="meta">≈RM'+money(unitPrice(p)*(+p.qty||1))+'</div>':'RM'+money(+p.price))+'</td><td class="r num">'+money(unitPrice(p))+who(p.by)+'</td><td><button class="btn small ghost" data-act="editBuy" data-id="'+esc(p.id)+'">改</button></td></tr>').join("")+'</tbody></table></div></details>';
       }else h+='<div class="meta" style="margin-top:8px">还没有购买记录，记下第一次购买就能开始比价。</div>';
       h+='<div class="actions"><button class="btn small ghost" data-act="editItem" data-id="'+esc(it.id)+'">编辑 / 校正剩余</button><button class="btn small ghost" data-act="buy" data-id="'+esc(it.id)+'">记录购买</button>'+(ps?'<button class="btn small" data-act="rebuy" data-id="'+esc(it.id)+'">再买一次</button>':"")+'</div></div>';
     });
@@ -483,7 +483,7 @@ function vDogs(){
   h+='<h2>家人</h2><div class="card">'+(MEMBERS.length?'<div class="list" style="gap:8px">'+MEMBERS.map(m=>'<div class="row between"><div style="min-width:0"><div class="title">'+esc(m.name||"（还没设名字）")+(me&&m.email.toLowerCase()===String(me.email).toLowerCase()?' <span class="pill p-green">我</span>':"")+'</div><div class="meta">'+esc(m.email)+(m.user_id?"":" · 还没注册")+'</div></div>'+(me&&m.email.toLowerCase()===String(me.email).toLowerCase()?'<button class="btn small ghost" data-act="myName">改名字</button>':'<button class="btn small ghost" data-act="rmMember" data-id="'+esc(m.email)+'">移除</button>')+'</div>').join("")+'</div>':"")+'<div class="field" style="margin:14px 0 0"><label for="mEmail">加家人：输入他们的邮箱</label><div class="row"><input id="mEmail" type="email" placeholder="mama@gmail.com" style="flex:2;min-width:160px"><input id="mName" placeholder="称呼，例如 妈妈" style="flex:1;min-width:100px"><button class="btn small" data-act="addMember">加入</button></div><span class="hint">加了之后把网址发给他们，用这个邮箱注册就能一起用。</span></div><div class="row" style="margin-top:12px"><span class="meta" style="flex:1;min-width:0;word-break:break-all">网址：'+esc(location.href.split("#")[0])+'</span><button class="btn small ghost" data-act="copy" data-id="'+esc(location.href.split("#")[0])+'">复制网址</button><button class="btn small ghost" data-act="logout">登出</button></div></div>';
   h+='<h2>看得更清楚</h2><div class="card"><div class="row between"><div><div class="title">长辈模式</div><div class="meta">首页只留大按钮：今天的事、要做的事、拍照、打电话</div></div><button class="btn small'+(ELDER?"":" ghost")+'" data-act="elderToggle">'+(ELDER?"已开启":"开启")+'</button></div><div class="row between" style="margin-top:12px"><div><div class="title">字体大小</div><div class="meta">只影响这台手机</div></div><div class="row" style="gap:6px">'+[[1,"标准"],[1.15,"大"],[1.3,"特大"]].map(z=>'<button class="btn small'+(ZOOM===z[0]?"":" ghost")+'" data-act="zoom" data-id="'+z[0]+'">'+z[1]+'</button>').join("")+'</div></div></div>';
   h+='<h2>每天要做的事</h2><div class="card"><div class="field" style="margin:0"><label for="tasksIn">用顿号或逗号分开</label><div class="row"><input id="tasksIn" value="'+esc(TASKS().join("、"))+'" style="flex:1"><button class="btn small" data-act="saveTasks">保存</button></div></div></div>';
-  h+='<h2>设置</h2><div class="card"><div class="field" style="margin:0"><label>汇率（别的货币都换算成 RM 来比价）</label><div class="row"><span style="min-width:76px">1 SGD =</span><input id="rate" type="number" step="0.01" min="0" value="'+esc(S.settings.rate||3.3)+'" style="max-width:110px"><span>RM</span></div><div class="row" style="margin-top:8px"><span style="min-width:76px">1 人民币 =</span><input id="rateCny" type="number" step="0.001" min="0" value="'+esc(S.settings.rateCny||0.62)+'" style="max-width:110px"><span>RM</span><button class="btn small" data-act="saveRate">保存</button></div><span class="hint">拼多多用信用卡付会多一点手续费，人民币汇率可以填高一点点</span></div></div>';
+  h+='<h2>设置</h2><div class="card"><div class="field" style="margin:0"><label>汇率（别的货币都换算成 RM 来比价）</label><div class="row"><span style="min-width:76px">1 SGD =</span><input id="rate" type="number" step="0.01" min="0" value="'+esc(S.settings.rate||3.3)+'" style="max-width:110px"><span>RM</span></div><div class="row" style="margin-top:8px"><span style="min-width:76px">1 人民币 =</span><input id="rateCny" type="number" step="0.001" min="0" value="'+esc(S.settings.rateCny||0.62)+'" style="max-width:110px"><span>RM</span><button class="btn small" data-act="saveRate">保存</button></div><span class="hint">新记录会按这个汇率自动算出 RM，也可以在记录时改成银行实际扣的钱。改汇率不会影响以前的记录。</span></div></div>';
   return h;
 }
 
@@ -524,6 +524,40 @@ function formDog(d){
   if(assets)wirePick(f,"dp",false);
   if(d.id)wireDelete(f,()=>db.collection("dogs").doc(d.id).delete());
 }
+const CUR=[["RM","RM 马币"],["CNY","人民币 ¥（拼多多 / 淘宝）"],["SGD","SGD 新币"]];
+const SYM={RM:"RM",CNY:"¥",SGD:"S$"};
+function priceFields(pre,v){
+  v=v||{};const cur=v.currency||"RM";
+  return '<div class="two">'+sel(pre+"currency","用什么钱买",CUR,cur)+inp(pre+"qty","数量（单位）",v.qty||1,"number",'min="0.1" step="0.1"')+'</div>'
+   +'<div class="two"><div class="field"><label for="f_'+pre+'price" data-plabel>'+(cur==="RM"?"总价 (RM)":"总价 ("+SYM[cur]+")")+'</label><input id="f_'+pre+'price" name="'+pre+'price" type="number" min="0" step="0.01" value="'+esc(v.price==null?"":v.price)+'"></div>'
+   +'<div data-rmbox'+(cur==="RM"?" hidden":"")+'>'+inp(pre+"priceRm","换算成 RM",v.priceRm==null?"":v.priceRm,"number",'min="0" step="0.01"',"按汇率自动算，可改成银行实际扣的钱")+'</div></div>'
+   +'<div class="hint" id="'+pre+'priceHint" style="margin:-6px 0 10px;font-size:13px"></div>';
+}
+function wirePrice(f,pre,getItemId){
+  const q=s=>f.querySelector("#f_"+pre+s);
+  const cur=q("currency"),pr=q("price"),rm=q("priceRm"),qty=q("qty"),box=f.querySelector("[data-rmbox]"),lab=f.querySelector("[data-plabel]"),el=f.querySelector("#"+pre+"priceHint");
+  let manual=rm.value!=="";
+  const hint=()=>{
+    const c=cur.value,p=+pr.value,n=+qty.value||1;if(!p){el.textContent="";return;}
+    const u=unitPrice({price:p,qty:n,currency:c,priceRm:rm.value}),it=S.items.find(i=>i.id===(getItemId&&getItemId()));
+    let t=(c!=="RM"?SYM[c]+money(p)+" ≈ RM"+money(u*n)+" · ":"")+"每"+((it&&it.unit)||"件")+" RM"+money(u);
+    const ps=it?priceStats(it.id):null;
+    if(ps)t+=u<ps.min?" · 比以前都便宜":u>ps.avg*1.05?" · 比平均贵 "+((u/ps.avg-1)*100).toFixed(0)+"%":" · 正常价";
+    if(it&&it.targetPrice&&u<=+it.targetPrice)t+=" · 到囤货价了，可以多买";
+    el.textContent=t;
+  };
+  const sync=()=>{const c=cur.value;box.hidden=c==="RM";lab.textContent=c==="RM"?"总价 (RM)":"总价 ("+SYM[c]+")";if(c!=="RM"&&!manual)rm.value=pr.value?(+pr.value*rateOf(c)).toFixed(2):"";hint();};
+  rm.addEventListener("input",()=>{manual=rm.value!=="";hint();});
+  [pr,qty].forEach(e=>e.addEventListener("input",sync));
+  cur.addEventListener("change",()=>{manual=false;sync();});
+  sync();return hint;
+}
+function readPrice(fd,pre){
+  const qty=+fd[pre+"qty"],price=+fd[pre+"price"],c=fd[pre+"currency"]||"RM";
+  if(fd[pre+"price"]===""||!(price>=0)||!(qty>0))return null;
+  const r=fd[pre+"priceRm"];
+  return {qty,price,currency:c,priceRm:c!=="RM"&&r!==""&&r!=null&&+r>=0?+r:(c!=="RM"?Math.round(price*rateOf(c)*100)/100:null)};
+}
 function formItem(it){
   if(needReal()||needDog())return;
   it=it||{};const st=it.id?itemState(it):null;
@@ -533,14 +567,19 @@ function formItem(it){
     '<div class="two">'+inp("daysPerUnit","每个单位能用几天",it.daysPerUnit||30,"number",'min="1" step="1"')+inp("leadDays","提前几天提醒",it.leadDays||7,"number",'min="0" step="1"',"网购要等运送，可以多留几天")+'</div>'+
     inp("stock","现在家里还剩几个单位",st?Math.round(st.remain*10)/10:(it.stock||0),"number",'min="0" step="0.1"',"例如还剩半包就填 0.5。保存时从今天开始重新计算")+
     '<div class="two">'+sel("dogId","给哪只狗狗用",dogOpts(true),it.dogId||"")+inp("targetPrice","囤货价（每单位 RM，可空）",it.targetPrice||"","number",'min="0" step="0.01"',"低过这个价钱会提醒你多买")+'</div>'+
-    '<div class="field"><label for="f_links">购买链接（一行一个：店名 空格 链接）</label><textarea id="f_links" name="links" placeholder="Shopee https://shopee.com.my/...\nLazada https://www.lazada.com.my/...">'+esc((it.links||[]).map(l=>l.shop+" "+l.url).join("\n"))+'</textarea></div>',
+    (it.id?"":'<div class="card" style="box-shadow:none;padding:12px;margin-bottom:12px"><div class="title" style="margin-bottom:8px">这次买的价钱（可空）</div><div class="two">'+inp("b_date","日期",today(),"date")+inp("b_shop","店铺","","text",'list="shops" maxlength=40')+'</div><datalist id="shops">'+[...new Set(S.purchases.map(x=>x.shop).concat(["Shopee","Lazada","拼多多","淘宝","Ohmy Pet","Pet Lovers Centre","兽医诊所"]).filter(Boolean))].map(s=>'<option value="'+esc(s)+'">').join("")+'</datalist>'+priceFields("b_",{})+'</div>')+
+    '<div class="field"><label for="f_links">购买链接（一行一个：店名 空格 链接）</label><textarea id="f_links" name="links" placeholder="Shopee https://shopee.com.my/...\n拼多多 https://mobile.yangkeduo.com/...">'+esc((it.links||[]).map(l=>l.shop+" "+l.url).join("\n"))+'</textarea></div>',
   async fd=>{
     if(!fd.name.trim()){toast("请填用品名称");return false;}
     const links=fd.links.split("\n").map(s=>s.trim()).filter(Boolean).map(s=>{const m=s.match(/^(.*?)\s*(https?:\/\/\S+)$/);return m?{shop:m[1].trim()||"链接",url:m[2]}:null;}).filter(Boolean);
     const body={name:fd.name.trim(),category:fd.category,unit:fd.unit||"件",daysPerUnit:Math.max(1,+fd.daysPerUnit||30),leadDays:Math.max(0,+fd.leadDays||0),stock:Math.max(0,+fd.stock||0),stockDate:today(),dogId:fd.dogId,targetPrice:fd.targetPrice?+fd.targetPrice:null,links};
-    if(it.id)await db.collection("items").doc(it.id).update(body);else await db.collection("items").add(Object.assign(body,{created:Date.now()}));
-    toast("已保存");
+    if(it.id){await db.collection("items").doc(it.id).update(body);toast("已保存");return;}
+    const ref=await db.collection("items").add(Object.assign(body,{created:Date.now()}));
+    const pp=readPrice(fd,"b_");
+    if(pp){await db.collection("purchases").add(stamp(Object.assign({itemId:ref.id,date:fd.b_date||today(),shop:(fd.b_shop||"").trim(),url:""},pp)));toast("已保存，也记了这次的价钱");}
+    else toast("已保存");
   },it.id?delBtn:"");
+  if(!it.id)wirePrice(f,"b_",null);
   if(it.id)wireDelete(f,async()=>{for(const p of S.purchases.filter(p=>p.itemId===it.id))await db.collection("purchases").doc(p.id).delete();await db.collection("items").doc(it.id).delete();});
 }
 function formBuy(p,itemId,pre){
@@ -552,29 +591,28 @@ function formBuy(p,itemId,pre){
     sel("itemId","买了什么",S.items.map(i=>[i.id,i.name]),iid)+
     '<div class="two">'+inp("date","日期",p.date||today(),"date","required")+inp("shop","店铺",p.shop||((it0&&it0.links&&it0.links[0])?it0.links[0].shop:""),"text",'list="shops" maxlength=40')+'</div>'+
     '<datalist id="shops">'+[...new Set(S.purchases.map(x=>x.shop).concat(["Shopee","Lazada","拼多多","淘宝","Ohmy Pet","Pet Lovers Centre","兽医诊所"]).filter(Boolean))].map(s=>'<option value="'+esc(s)+'">').join("")+'</datalist>'+
-    '<div class="two">'+inp("qty","数量（单位）",p.qty||1,"number",'min="0.1" step="0.1" required')+inp("price","总价",p.price,"number",'min="0" step="0.01" required')+'</div><div class="hint" id="priceHint" style="margin:-6px 0 10px;font-size:13px"></div>'+
-    sel("currency","货币",[["RM","RM 马币"],["SGD","SGD 新币"],["CNY","人民币 ¥（拼多多 / 淘宝）"]],p.currency||"RM")+
+    priceFields("",{qty:p.qty,price:p.price,currency:p.currency,priceRm:pre?null:p.priceRm})+
     inp("url","商品链接（可选）",p.url,"url","placeholder='https://'","新链接会自动加进这个用品的购买链接")+
     (p.id?"":'<label class="row" style="gap:8px;margin-bottom:12px;font-size:14px"><input type="checkbox" name="restock" checked style="width:auto"> 加进库存（重新计算用完日期）</label>'),
   async fd=>{
-    const price=+fd.price,qty=+fd.qty;
-    if(!(price>=0)||!(qty>0)||!fd.price){toast("请填数量和总价");return false;}
-    const body={itemId:fd.itemId,date:fd.date||today(),shop:fd.shop.trim(),qty,price,currency:fd.currency,url:/^https?:\/\//.test(fd.url)?fd.url:""};
+    const pp=readPrice(fd,"");
+    if(!pp){toast("请填数量和总价");return false;}
+    const body=Object.assign({itemId:fd.itemId,date:fd.date||today(),shop:fd.shop.trim(),url:/^https?:\/\//.test(fd.url)?fd.url:""},pp);
     if(p.id){await db.collection("purchases").doc(p.id).update(body);toast("已更新");return;}
+    const ps=priceStats(fd.itemId);
     await db.collection("purchases").add(stamp(body));
     const it=S.items.find(i=>i.id===fd.itemId);
     if(it){
       const up={};
-      if(fd.restock){const st=itemState(it);up.stock=Math.round((st.remain+qty)*100)/100;up.stockDate=today();}
+      if(fd.restock){const st=itemState(it);up.stock=Math.round((st.remain+pp.qty)*100)/100;up.stockDate=today();}
       if(body.url&&!(it.links||[]).some(l=>l.url===body.url))up.links=(it.links||[]).concat([{shop:body.shop||"链接",url:body.url}]);
       if(Object.keys(up).length)await db.collection("items").doc(it.id).update(up);
     }
-    const ps=priceStats(fd.itemId);
     toast(ps&&unitPrice(body)<=ps.min?"已记录，这是目前最便宜的一次":"已记录");
   },p.id?delBtn:"");
   if(p.id)wireDelete(f,()=>db.collection("purchases").doc(p.id).delete());
-  const hint=()=>{const it=S.items.find(i=>i.id===f.querySelector("#f_itemId").value),pr=+f.querySelector("#f_price").value,q=+f.querySelector("#f_qty").value||1;const el=f.querySelector("#priceHint");if(!it||!pr){el.textContent="";return;}const u=unitPrice({price:pr,qty:q,currency:f.querySelector("#f_currency").value}),ps=priceStats(it.id);let t="每"+(it.unit||"件")+" RM"+money(u);if(ps)t+=u<ps.min?" · 比以前都便宜":u>ps.avg*1.05?" · 比平均贵 "+((u/ps.avg-1)*100).toFixed(0)+"%":" · 正常价";if(it.targetPrice&&u<=+it.targetPrice)t+=" · 到囤货价了，可以多买";el.textContent=t;};
-  ["#f_itemId","#f_price","#f_qty","#f_currency"].forEach(s=>f.querySelector(s).addEventListener("input",hint));hint();
+  const hint=wirePrice(f,"",()=>f.querySelector("#f_itemId").value);
+  f.querySelector("#f_itemId").addEventListener("input",hint);
 }
 function rebuy(itemId){
   const ps=priceStats(itemId);if(!ps)return formBuy(null,itemId);
