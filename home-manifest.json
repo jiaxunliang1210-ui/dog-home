@@ -1,0 +1,10 @@
+{
+  "name": "Abby 的小管家",
+  "short_name": "小管家",
+  "start_url": "home.html",
+  "scope": "./",
+  "display": "minimal-ui",
+  "background_color": "#FFF5F7",
+  "theme_color": "#FFF5F7",
+  "icons": [{"src": "home-icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}]
+}
